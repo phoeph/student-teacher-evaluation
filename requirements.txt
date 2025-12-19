@@ -1,0 +1,17 @@
+# Python依赖项
+# 学生评教系统管理员端所需的Python库
+
+# Excel文件处理
+openpyxl>=3.0.0
+
+# 注意：以下库是Python标准库，无需安装
+# - tkinter (GUI界面)
+# - http.server (HTTP服务器)
+# - json (JSON数据处理)
+# - threading (多线程)
+# - socket (网络通信)
+# - datetime (日期时间)
+# - os (操作系统接口)
+# - statistics (统计计算)
+# - collections (数据结构)
+# - urllib (URL处理)

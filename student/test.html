@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生评教系统 - 测试页面</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        .test-controls {
+            background: #e8f4fd;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .test-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .test-btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+        
+        .test-info {
+            color: #2c3e50;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>学生评教系统 - 测试页面</h1>
+            <p class="subtitle">快速测试和演示功能</p>
+        </header>
+        
+        <div class="test-controls">
+            <h3>🧪 测试工具</h3>
+            <button id="config-server-btn" class="test-btn" style="background: #f39c12;">⚙️ 配置服务器地址</button>
+            <button id="auto-fill-btn" class="test-btn">随机填充所有答案</button>
+            <button id="clear-all-btn" class="test-btn">清空所有答案</button>
+            <div class="test-info">
+                <strong>使用步骤：</strong><br>
+                1. 先点击"配置服务器地址"设置管理员端地址<br>
+                2. 点击"随机填充所有答案"自动完成170个评价项目<br>
+                3. 点击提交按钮测试完整流程
+            </div>
+        </div>
+        
+        <main id="app">
+            <!-- 应用内容将通过JavaScript动态加载 -->
+        </main>
+    </div>
+    
+    <script src="js/components/GradeClassSelector.js"></script>
+    <script src="js/components/SubjectEvaluator.js"></script>
+    <script src="js/components/ProgressTracker.js"></script>
+    <script src="js/components/DataSubmitter.js"></script>
+    <script src="js/app.js"></script>
+    
+    <script>
+        // 测试功能扩展
+        class TestEvaluationApp extends EvaluationApp {
+            constructor() {
+                super();
+                this.setupTestControls();
+            }
+            
+            setupTestControls() {
+                // 绑定测试按钮事件
+                document.getElementById('auto-fill-btn').addEventListener('click', () => {
+                    this.autoFillAllAnswers();
+                });
+                
+                document.getElementById('clear-all-btn').addEventListener('click', () => {
+                    this.clearAllAnswers();
+                });
+                
+                document.getElementById('config-server-btn').addEventListener('click', () => {
+                    this.configureServer();
+                });
+            }
+            
+            autoFillAllAnswers() {
+                if (!this.subjectEvaluator || !this.isFormEnabled) {
+                    alert('请先选择年级和班级！');
+                    return;
+                }
+                
+                // 随机选择年级班级（如果还没选择）
+                if (!this.currentData.grade || !this.currentData.class) {
+                    this.autoSelectGradeClass();
+                }
+                
+                // 等待界面渲染完成后填充答案
+                setTimeout(() => {
+                    this.fillRandomAnswers();
+                }, 500);
+            }
+            
+            autoSelectGradeClass() {
+                const grades = ['七年级', '八年级', '九年级'];
+                const classes = ['1班', '2班', '3班', '4班', '5班', '6班'];
+                
+                const randomGrade = grades[Math.floor(Math.random() * grades.length)];
+                const randomClass = classes[Math.floor(Math.random() * classes.length)];
+                
+                // 设置选择器的值
+                const gradeSelect = document.getElementById('grade-select');
+                const classSelect = document.getElementById('class-select');
+                
+                if (gradeSelect && classSelect) {
+                    gradeSelect.value = randomGrade;
+                    gradeSelect.dispatchEvent(new Event('change'));
+                    
+                    setTimeout(() => {
+                        classSelect.value = randomClass;
+                        classSelect.dispatchEvent(new Event('change'));
+                    }, 100);
+                }
+            }
+            
+            fillRandomAnswers() {
+                const options = ['A', 'B', 'C', 'D'];
+                const weights = [0.4, 0.3, 0.2, 0.1]; // 偏向高分
+                
+                // 获取所有单选按钮
+                const radioButtons = document.querySelectorAll('input[type="radio"]');
+                const groupedRadios = {};
+                
+                // 按组分类单选按钮
+                radioButtons.forEach(radio => {
+                    const groupName = radio.name;
+                    if (!groupedRadios[groupName]) {
+                        groupedRadios[groupName] = [];
+                    }
+                    groupedRadios[groupName].push(radio);
+                });
+                
+                // 为每组随机选择一个选项
+                Object.keys(groupedRadios).forEach(groupName => {
+                    const radios = groupedRadios[groupName];
+                    
+                    // 加权随机选择
+                    const randomValue = Math.random();
+                    let cumulativeWeight = 0;
+                    let selectedOption = 'A';
+                    
+                    for (let i = 0; i < options.length; i++) {
+                        cumulativeWeight += weights[i];
+                        if (randomValue <= cumulativeWeight) {
+                            selectedOption = options[i];
+                            break;
+                        }
+                    }
+                    
+                    // 选中对应的单选按钮
+                    const targetRadio = radios.find(radio => radio.value === selectedOption);
+                    if (targetRadio) {
+                        targetRadio.checked = true;
+                        targetRadio.dispatchEvent(new Event('change'));
+                    }
+                });
+                
+                // Tab界面不需要展开分组，但可以提示用户查看各个Tab
+                
+                alert('✅ 已随机填充所有170个评价项目！\n偏向高分选项，可以点击不同Tab查看各学科评价，然后提交测试。');
+            }
+            
+            clearAllAnswers() {
+                if (!this.subjectEvaluator) {
+                    alert('没有可清空的内容！');
+                    return;
+                }
+                
+                // 清空所有单选按钮
+                const radioButtons = document.querySelectorAll('input[type="radio"]:checked');
+                radioButtons.forEach(radio => {
+                    radio.checked = false;
+                });
+                
+                // 重置评价器数据
+                this.subjectEvaluator.reset();
+                
+                alert('✅ 已清空所有答案！');
+            }
+            
+            configureServer() {
+                // 强制显示服务器配置对话框
+                localStorage.removeItem('serverUrlConfirmed');
+                
+                if (this.dataSubmitter) {
+                    this.dataSubmitter.confirmServerUrl().then(confirmed => {
+                        if (confirmed) {
+                            const currentUrl = this.dataSubmitter.getServerUrl();
+                            alert(`✅ 服务器地址已配置：\n${currentUrl}\n\n现在可以进行测试了！`);
+                        }
+                    });
+                } else {
+                    alert('❌ 数据提交器未初始化，请刷新页面重试');
+                }
+            }
+        }
+
+        // 使用测试版本的应用
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new TestEvaluationApp();
+            app.init();
+        });
+    </script>
+</body>
+</html>
