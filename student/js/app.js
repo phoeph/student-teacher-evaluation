@@ -71,6 +71,12 @@ class EvaluationApp {
         // 渲染初始界面
         this.gradeClassSelector.render();
         this.progressTracker.render();
+        
+        // 设置服务器配置按钮
+        this.setupServerConfigButton();
+        
+        // 更新服务器状态显示
+        this.updateServerStatus();
     }
     
     /**
@@ -315,6 +321,88 @@ class EvaluationApp {
         
         if (this.progressTracker) {
             this.progressTracker.reset();
+        }
+    }
+    
+    /**
+     * 设置服务器配置按钮
+     */
+    setupServerConfigButton() {
+        const configBtn = document.getElementById('config-server-btn');
+        
+        if (configBtn) {
+            configBtn.addEventListener('click', () => {
+                this.showServerConfigDialog();
+            });
+        }
+    }
+    
+    /**
+     * 显示服务器配置对话框
+     */
+    async showServerConfigDialog() {
+        if (this.dataSubmitter) {
+            // 强制显示配置对话框
+            const confirmed = await this.dataSubmitter.confirmServerUrl(true);
+            if (confirmed) {
+                this.updateServerStatus();
+                
+                // 测试连接
+                setTimeout(() => {
+                    this.testServerConnection();
+                }, 500);
+            }
+        } else {
+            alert('❌ 数据提交器未初始化，请刷新页面重试');
+        }
+    }
+    
+    /**
+     * 更新服务器状态显示
+     */
+    updateServerStatus() {
+        const statusElement = document.getElementById('server-status');
+        
+        if (!statusElement) return;
+        
+        const serverUrl = localStorage.getItem('serverUrl');
+        const isConfirmed = localStorage.getItem('serverUrlConfirmed');
+        
+        if (serverUrl && isConfirmed) {
+            statusElement.textContent = `已配置: ${serverUrl}`;
+            statusElement.className = 'server-status configured';
+        } else {
+            statusElement.textContent = '未配置';
+            statusElement.className = 'server-status not-configured';
+        }
+    }
+    
+    /**
+     * 测试服务器连接
+     */
+    async testServerConnection() {
+        const statusElement = document.getElementById('server-status');
+        
+        if (!statusElement || !this.dataSubmitter) return;
+        
+        // 显示检测状态
+        statusElement.textContent = '正在检测连接...';
+        statusElement.className = 'server-status checking';
+        
+        try {
+            const isConnected = await this.dataSubmitter.checkConnection();
+            const serverUrl = this.dataSubmitter.getServerUrl();
+            
+            if (isConnected) {
+                statusElement.textContent = `✅ 已连接: ${serverUrl}`;
+                statusElement.className = 'server-status configured';
+            } else {
+                statusElement.textContent = `❌ 无法连接: ${serverUrl}`;
+                statusElement.className = 'server-status not-configured';
+            }
+        } catch (error) {
+            statusElement.textContent = '❌ 连接测试失败';
+            statusElement.className = 'server-status not-configured';
         }
     }
 }

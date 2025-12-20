@@ -95,10 +95,22 @@ start student\index.html
 
 ### 第四步：配置服务器地址
 
-首次提交时会弹出配置对话框：
-1. 输入管理员端显示的地址
-2. 例如：`http://192.168.1.100:18888`
-3. 点击"确认"
+**学生操作（新增配置按钮）**：
+
+**方法1：使用配置按钮（推荐）**
+1. 打开评价页面：双击 `student/index.html`
+2. 点击页面顶部的 **"⚙️ 配置服务器地址"** 按钮
+3. 在弹出对话框中输入管理员提供的地址
+4. 点击 **"测试连接"** 验证地址
+5. 看到 "✅ 连接成功！" 后点击 **"确认保存"**
+
+**方法2：首次提交时配置**
+1. 完成所有评价后点击 "提交评价"
+2. 系统自动弹出配置对话框
+3. 按照提示完成配置
+
+**配置成功标志**：
+- 按钮旁显示：✅ **已连接**: `http://192.168.1.50:18888`
 
 ### 第五步：开始评价
 
@@ -149,7 +161,33 @@ python admin\admin_console.py
 ping 192.168.1.100
 ```
 
-### Q5: 防火墙阻止连接
+### Q5: Excel导出失败
+
+**错误信息**：
+```
+导出Excel失败: bad option "-initialname": must be -confirmoverwrite, 
+-defaultextension, -filetypes, -initialdir, -initialfile, -parent, -title, or 
+-typevariable
+```
+
+**原因**：Windows系统文件对话框参数兼容性问题
+
+**解决方案**：
+1. **确认使用最新版本**的系统文件
+2. **重新启动管理员程序**：
+   ```cmd
+   双击 start_admin.bat
+   ```
+3. **运行兼容性测试**：
+   ```cmd
+   python test_windows_compatibility.py
+   ```
+4. **如果问题持续**，使用控制台版本：
+   ```cmd
+   python admin\admin_console.py
+   ```
+
+### Q6: 防火墙阻止连接
 
 **解决方案**：
 1. 打开"Windows Defender 防火墙"

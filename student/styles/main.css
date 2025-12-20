@@ -38,6 +38,62 @@ header h1 {
     font-size: 16px;
 }
 
+/* 服务器配置区域 */
+.server-config-section {
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.config-server-btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.config-server-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.config-server-btn:active {
+    transform: translateY(0);
+}
+
+.server-status {
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.server-status.not-configured {
+    background: #fee;
+    color: #c33;
+    border: 1px solid #fcc;
+}
+
+.server-status.configured {
+    background: #efe;
+    color: #3c3;
+    border: 1px solid #cfc;
+}
+
+.server-status.checking {
+    background: #fef3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
 /* 年级班级选择器样式 */
 .grade-class-selector {
     background: white;

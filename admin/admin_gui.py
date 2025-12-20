@@ -295,7 +295,7 @@ class AdminGUI:
                 title="保存Excel文件",
                 defaultextension=".xlsx",
                 filetypes=[("Excel文件", "*.xlsx"), ("所有文件", "*.*")],
-                initialname=f"evaluation_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+                initialfile=f"evaluation_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
             )
             
             if filename:
@@ -338,8 +338,16 @@ class AdminGUI:
             if not os.path.exists(data_dir):
                 os.makedirs(data_dir)
             
-            # 在Finder中打开目录 (macOS)
-            os.system(f"open '{data_dir}'")
+            # 跨平台打开目录
+            import platform
+            system = platform.system()
+            
+            if system == "Windows":
+                os.system(f'explorer "{data_dir}"')
+            elif system == "Darwin":  # macOS
+                os.system(f'open "{data_dir}"')
+            else:  # Linux
+                os.system(f'xdg-open "{data_dir}"')
             
         except Exception as e:
             messagebox.showerror("错误", f"打开数据目录失败: {str(e)}")

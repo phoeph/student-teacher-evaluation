@@ -22,7 +22,7 @@ class DataSubmitter {
         
         // 首次提交时确认服务器地址
         if (!localStorage.getItem('serverUrlConfirmed')) {
-            const confirmed = await this.confirmServerUrl();
+            const confirmed = await this.confirmServerUrl(true);
             if (!confirmed) {
                 throw new Error('请先配置正确的服务器地址');
             }
@@ -45,9 +45,14 @@ class DataSubmitter {
     }
 
     /**
-     * 确认服务器地址
+     * 确认服务器地址（可强制显示）
      */
-    async confirmServerUrl() {
+    async confirmServerUrl(forceShow = false) {
+        // 如果不是强制显示，且已经配置过，则直接返回true
+        if (!forceShow && localStorage.getItem('serverUrlConfirmed')) {
+            return true;
+        }
+        
         return new Promise((resolve) => {
             const modal = document.createElement('div');
             modal.className = 'modal';
@@ -59,16 +64,25 @@ class DataSubmitter {
                         <h3 class="modal-title">配置服务器地址</h3>
                     </div>
                     <div class="modal-body">
-                        <p>请确认管理员端的服务器地址：</p>
+                        <p>请输入管理员端的服务器地址：</p>
                         <input type="text" id="serverUrlInput" value="${this.serverUrl}" 
-                               style="width: 100%; padding: 8px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px;">
-                        <p style="font-size: 14px; color: #666;">
-                            提示：管理员端启动后会显示类似 "http://192.168.x.x:18888" 的地址
-                        </p>
+                               style="width: 100%; padding: 10px; margin: 10px 0; border: 2px solid #ddd; border-radius: 6px; font-size: 16px;">
+                        <div style="margin: 15px 0; padding: 12px; background: #f8f9fa; border-radius: 6px; border-left: 4px solid #3498db;">
+                            <p style="font-size: 14px; color: #2c3e50; margin: 0;">
+                                <strong>📋 获取服务器地址步骤：</strong><br>
+                                1. 管理员电脑启动管理端程序<br>
+                                2. 启动"数据接收服务"<br>
+                                3. 复制显示的地址（如：http://192.168.1.50:18888）
+                            </p>
+                        </div>
+                        <div style="margin: 10px 0;">
+                            <button id="testConnectionBtn" style="padding: 8px 16px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px;">测试连接</button>
+                            <span id="connectionStatus" style="font-size: 14px; color: #666;"></span>
+                        </div>
                     </div>
                     <div class="modal-footer" style="text-align: right; margin-top: 20px;">
-                        <button id="cancelBtn" style="margin-right: 10px; padding: 8px 16px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;">取消</button>
-                        <button id="confirmBtn" style="padding: 8px 16px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer;">确认</button>
+                        <button id="cancelBtn" style="margin-right: 10px; padding: 10px 20px; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer;">取消</button>
+                        <button id="confirmBtn" style="padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">确认保存</button>
                     </div>
                 </div>
             `;
@@ -78,9 +92,45 @@ class DataSubmitter {
             const input = modal.querySelector('#serverUrlInput');
             const confirmBtn = modal.querySelector('#confirmBtn');
             const cancelBtn = modal.querySelector('#cancelBtn');
+            const testBtn = modal.querySelector('#testConnectionBtn');
+            const statusSpan = modal.querySelector('#connectionStatus');
             
             input.focus();
             input.select();
+            
+            // 测试连接功能
+            testBtn.onclick = async () => {
+                const url = input.value.trim();
+                if (!url) {
+                    statusSpan.textContent = '❌ 请先输入服务器地址';
+                    statusSpan.style.color = '#e74c3c';
+                    return;
+                }
+                
+                statusSpan.textContent = '🔄 正在测试连接...';
+                statusSpan.style.color = '#f39c12';
+                testBtn.disabled = true;
+                
+                try {
+                    const response = await fetch(url + '/ping', {
+                        method: 'GET',
+                        timeout: 5000
+                    });
+                    
+                    if (response.ok) {
+                        statusSpan.textContent = '✅ 连接成功！';
+                        statusSpan.style.color = '#27ae60';
+                    } else {
+                        statusSpan.textContent = '❌ 服务器响应异常';
+                        statusSpan.style.color = '#e74c3c';
+                    }
+                } catch (error) {
+                    statusSpan.textContent = '❌ 无法连接到服务器';
+                    statusSpan.style.color = '#e74c3c';
+                } finally {
+                    testBtn.disabled = false;
+                }
+            };
             
             confirmBtn.onclick = () => {
                 const url = input.value.trim();
@@ -103,6 +153,13 @@ class DataSubmitter {
             input.onkeypress = (e) => {
                 if (e.key === 'Enter') {
                     confirmBtn.click();
+                }
+            };
+            
+            // 点击背景关闭
+            modal.onclick = (e) => {
+                if (e.target === modal) {
+                    cancelBtn.click();
                 }
             };
         });
