@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 chcp 65001 >nul
 echo === 学生评教系统部署包创建工具 ===
 echo.

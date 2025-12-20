@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 chcp 65001 >nul
 echo === Windows Excel导出问题修复工具 ===
 echo.

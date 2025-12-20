@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 chcp 65001 >nul
 REM 学生评教系统管理员端启动脚本 (Windows)
 
