@@ -28,7 +28,8 @@ class AdminConsole:
     def show_banner(self):
         """显示欢迎横幅"""
         print("=" * 60)
-        print("           学生评教系统 - 管理员控制台")
+        print("     天津外国语大学静海团泊实验学校学生评教系统")
+        print("                    管理员控制台")
         print("=" * 60)
         print(f"启动时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         print()

@@ -19,7 +19,7 @@ from data_analyzer import DataAnalyzer
 class AdminGUI:
     def __init__(self):
         self.root = tk.Tk()
-        self.root.title("学生评教系统 - 管理员端")
+        self.root.title("天津外国语大学静海团泊实验学校学生评教系统 - 管理员端")
         self.root.geometry("800x600")
         
         # 组件实例
@@ -49,7 +49,7 @@ class AdminGUI:
         main_frame.columnconfigure(1, weight=1)
         
         # 标题
-        title_label = ttk.Label(main_frame, text="学生评教系统管理端", 
+        title_label = ttk.Label(main_frame, text="天津外国语大学静海团泊实验学校学生评教系统", 
                                font=('Arial', 16, 'bold'))
         title_label.grid(row=0, column=0, columnspan=2, pady=(0, 20))
         

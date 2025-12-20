@@ -1,6 +1,6 @@
 ﻿@echo off
 chcp 65001 >nul
-echo === Windows Excel导出问题修复工具 ===
+echo === 天津外国语大学静海团泊实验学校学生评教系统 ===
 echo.
 
 REM 检查Python环境
