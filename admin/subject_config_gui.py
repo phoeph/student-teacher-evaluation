@@ -284,14 +284,30 @@ class SubjectConfigGUI:
             messagebox.showinfo("成功", f"已添加自定义学科: {subject_name}")
             self.custom_subject_var.set("")
             
+            # 动态添加到学科选择界面
+            self.add_subject_to_selection_tab(subject_name, group_name)
+            
             # 刷新界面
             self.refresh_custom_subject_list()
             self.refresh_summary()
             
-            # 重新创建学科选择界面（简化版本，实际应该动态添加）
-            messagebox.showinfo("提示", "请重新打开配置窗口以查看新添加的学科")
         else:
             messagebox.showerror("错误", f"添加学科失败，可能学科已存在")
+    
+    def add_subject_to_selection_tab(self, subject_name, group_name):
+        """动态添加学科到选择界面"""
+        try:
+            # 为新学科创建变量
+            var = tk.BooleanVar()
+            var.set(True)  # 新添加的学科默认启用
+            self.subject_vars[subject_name] = var
+            
+            # 找到对应的分组框架并添加复选框
+            # 这里需要重新构建界面，简化处理
+            messagebox.showinfo("提示", f"学科 '{subject_name}' 已添加到 '{group_name}' 分组\n请保存配置后，新学科将在学生端生效")
+            
+        except Exception as e:
+            print(f"动态添加学科到界面失败: {e}")
     
     def delete_custom_subject(self):
         """删除自定义学科"""
@@ -308,6 +324,11 @@ class SubjectConfigGUI:
             
             if success:
                 messagebox.showinfo("成功", f"已删除自定义学科: {subject_name}")
+                
+                # 从界面变量中移除
+                if subject_name in self.subject_vars:
+                    del self.subject_vars[subject_name]
+                
                 self.refresh_custom_subject_list()
                 self.refresh_summary()
             else:

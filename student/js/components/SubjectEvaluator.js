@@ -181,11 +181,17 @@ class SubjectEvaluator {
                     ${allSubjects.map(subject => this.renderSubjectPanel(subject)).join('')}
                 </div>
             </div>
+            
+            <!-- 回到顶部按钮 -->
+            <button id="back-to-top" class="back-to-top" title="回到顶部">
+                ↑
+            </button>
         `;
         
         container.innerHTML = html;
         this.bindEvents();
         this.updateTabStates();
+        this.setupBackToTop();
         
         // 返回Promise表示渲染完成
         return Promise.resolve();
@@ -549,5 +555,38 @@ class SubjectEvaluator {
             }
         }
         return null;
+    }
+    
+    /**
+     * 设置回到顶部按钮
+     */
+    setupBackToTop() {
+        const backToTopBtn = document.getElementById('back-to-top');
+        
+        if (!backToTopBtn) return;
+        
+        // 监听滚动事件
+        const handleScroll = () => {
+            if (window.pageYOffset > 300) {
+                backToTopBtn.classList.add('show');
+            } else {
+                backToTopBtn.classList.remove('show');
+            }
+        };
+        
+        // 点击回到顶部
+        const scrollToTop = () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        };
+        
+        // 绑定事件
+        window.addEventListener('scroll', handleScroll);
+        backToTopBtn.addEventListener('click', scrollToTop);
+        
+        // 初始检查
+        handleScroll();
     }
 }

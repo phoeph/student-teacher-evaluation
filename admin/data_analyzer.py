@@ -46,15 +46,34 @@ class DataAnalyzer:
         try:
             files = [f for f in os.listdir(self.data_dir) if f.endswith('.json')]
             
+            # 按文件修改时间排序，确保按时间顺序处理
+            files_with_time = []
             for filename in files:
+                filepath = os.path.join(self.data_dir, filename)
+                try:
+                    mtime = os.path.getmtime(filepath)
+                    files_with_time.append((filename, mtime))
+                except:
+                    files_with_time.append((filename, 0))
+            
+            # 按修改时间排序（最新的在后面）
+            files_with_time.sort(key=lambda x: x[1])
+            sorted_files = [f[0] for f in files_with_time]
+            
+            print(f"找到 {len(sorted_files)} 个数据文件:")
+            for filename in sorted_files:
+                print(f"  - {filename}")
+            
+            for filename in sorted_files:
                 filepath = os.path.join(self.data_dir, filename)
                 
                 try:
                     with open(filepath, 'r', encoding='utf-8') as f:
                         data = json.load(f)
                         self.raw_data.append(data)
+                        print(f"✅ 成功加载: {filename}")
                 except Exception as e:
-                    print(f"读取文件 {filename} 失败: {str(e)}")
+                    print(f"❌ 读取文件 {filename} 失败: {str(e)}")
                     continue
             
             return True, f"成功加载 {len(self.raw_data)} 份评价数据"
@@ -384,9 +403,11 @@ class DataAnalyzer:
                     else:
                         formatted_time = '未知'
                     
+                    # 获取评价数据 - 兼容不同的数据格式
+                    evaluations = data.get('evaluations', data.get('subjects', {}))
+                    
                     # 为每个学科创建一行
                     for subject in all_subjects:
-                        evaluations = data.get('evaluations', data.get('subjects', {}))
                         if subject in evaluations:
                             # 基本信息
                             ws.cell(row=row, column=1, value=data['grade'])
@@ -418,6 +439,8 @@ class DataAnalyzer:
                                     cell.fill = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
                             
                             row += 1
+                    
+                    print(f"处理数据: {data['grade']} {data['class']} - {len(evaluations)}个学科 - 行号: {row-len(evaluations)}-{row-1}")
             
             # 设置列宽
             ws.column_dimensions['A'].width = 12  # 年级
