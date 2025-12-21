@@ -74,10 +74,23 @@ REM 检查tkinter是否可用
 echo 检查图形界面支持...
 python -c "import tkinter" >nul 2>&1
 if errorlevel 1 (
-    echo ⚠ 未检测到tkinter支持，启动控制台界面...
-    echo 💡 如需图形界面，请重新安装Python并确保勾选了tcl/tk组件
+    echo ⚠ 未检测到tkinter支持
+    echo 💡 正在尝试安装tkinter...
+    
+    REM Windows上tkinter通常随Python安装，尝试重新安装或提示用户
+    echo 在Windows上，tkinter通常随Python一起安装
+    echo 如果缺失，请重新安装Python并确保勾选tcl/tk组件
     echo.
-    python -c "
+    echo 尝试使用pip安装tk（可能不会成功）...
+    python -m pip install --user tk >nul 2>&1
+    
+    REM 再次检查
+    python -c "import tkinter" >nul 2>&1
+    if errorlevel 1 (
+        echo ❌ tkinter安装失败，启动控制台界面...
+        echo 💡 建议重新安装Python并勾选"tcl/tk and IDLE"选项
+        echo.
+        python -c "
 from web_server import WebServer
 import time
 
@@ -100,6 +113,11 @@ else:
     print(f'❌ 启动失败: {message}')
     input('按回车键退出...')
 "
+    ) else (
+        echo ✅ tkinter安装成功！启动图形界面...
+        echo.
+        python web_admin_gui.py
+    )
 ) else (
     echo ✓ 检测到GUI支持，启动Web版图形界面...
     echo.

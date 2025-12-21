@@ -66,12 +66,48 @@ cd "$(dirname "$0")/admin"
 echo "检查图形界面支持..."
 python3 -c "import tkinter" 2>/dev/null
 if [ $? -ne 0 ]; then
-    echo "⚠️  未检测到tkinter支持，启动控制台界面..."
-    echo "💡 如需图形界面，请安装python3-tk包"
-    echo ""
+    echo "⚠️  未检测到tkinter支持"
+    echo "💡 正在尝试安装tkinter..."
     
-    # 启动控制台版本
-    python3 << 'EOF'
+    # 检测操作系统并尝试安装
+    if [[ "$OSTYPE" == "darwin"* ]]; then
+        # macOS
+        echo "检测到macOS系统"
+        if command -v brew &> /dev/null; then
+            echo "使用Homebrew安装python-tk..."
+            brew install python-tk 2>/dev/null
+        else
+            echo "未找到Homebrew，请手动安装："
+            echo "1. 安装Homebrew: /bin/bash -c \"\$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+            echo "2. 安装python-tk: brew install python-tk"
+        fi
+    elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
+        # Linux
+        echo "检测到Linux系统"
+        if command -v apt-get &> /dev/null; then
+            echo "使用apt安装python3-tk..."
+            sudo apt-get update && sudo apt-get install -y python3-tk 2>/dev/null
+        elif command -v yum &> /dev/null; then
+            echo "使用yum安装tkinter..."
+            sudo yum install -y tkinter 2>/dev/null
+        elif command -v dnf &> /dev/null; then
+            echo "使用dnf安装python3-tkinter..."
+            sudo dnf install -y python3-tkinter 2>/dev/null
+        else
+            echo "未找到包管理器，请手动安装python3-tk"
+        fi
+    fi
+    
+    # 再次检查tkinter
+    echo "重新检查tkinter..."
+    python3 -c "import tkinter" 2>/dev/null
+    if [ $? -ne 0 ]; then
+        echo "❌ tkinter安装失败，启动控制台界面..."
+        echo "💡 请手动安装python3-tk包或重新安装Python"
+        echo ""
+        
+        # 启动控制台版本
+        python3 << 'EOF'
 from web_server import WebServer
 import time
 
@@ -94,6 +130,11 @@ else:
     print(f'❌ 启动失败: {message}')
     input('按回车键退出...')
 EOF
+    else
+        echo "✅ tkinter安装成功！启动图形界面..."
+        echo ""
+        python3 web_admin_gui.py
+    fi
 else
     echo "✅ 检测到GUI支持，启动Web版图形界面..."
     echo ""
