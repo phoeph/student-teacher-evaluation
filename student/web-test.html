@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天津外国语大学静海团泊实验学校 - 学生评教系统Web测试页面</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <style>
+        .test-controls {
+            background: #e8f4fd;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .test-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .test-btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+        
+        .test-btn.secondary {
+            background: #f39c12;
+        }
+        
+        .test-btn.secondary:hover {
+            background: #e67e22;
+        }
+        
+        .test-info {
+            color: #2c3e50;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .debug-info {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>天津外国语大学静海团泊实验学校<br>学生评教系统 - Web测试页面</h1>
+            <p class="subtitle">快速测试和演示功能 - Web版本</p>
+            <div class="server-info" style="margin-top: 15px; padding: 10px; background: #e8f4fd; border-radius: 6px; font-size: 14px; color: #2c3e50;">
+                <span id="server-address">正在连接服务器...</span>
+            </div>
+        </header>
+        
+        <div class="test-controls">
+            <h3>🧪 Web版测试工具</h3>
+            <button id="auto-select-btn" class="test-btn secondary">🎯 自动选择年级班级</button>
+            <button id="auto-fill-btn" class="test-btn">🎲 随机填充所有答案</button>
+            <button id="clear-all-btn" class="test-btn">🗑️ 清空所有答案</button>
+            <button id="debug-btn" class="test-btn secondary">🔍 显示调试信息</button>
+            <div class="test-info">
+                <strong>Web版测试步骤：</strong><br>
+                1. 确保Web服务器已启动（自动检测服务器连接）<br>
+                2. 点击"自动选择年级班级"或手动选择<br>
+                3. 点击"随机填充所有答案"自动完成170个评价项目<br>
+                4. 点击提交按钮测试完整流程
+            </div>
+            <div id="debug-info" class="debug-info" style="display: none;">
+                <strong>调试信息：</strong><br>
+                <div id="debug-content"></div>
+            </div>
+        </div>
+        
+        <main id="app">
+            <!-- 应用内容将通过JavaScript动态加载 -->
+        </main>
+    </div>
+    
+    <script src="js/components/GradeClassSelector.js"></script>
+    <script src="js/components/SubjectEvaluator.js"></script>
+    <script src="js/components/ProgressTracker.js"></script>
+    <script src="js/components/WebDataSubmitter.js"></script>
+    <script>
+        /**
+         * Web版测试评教应用
+         * 继承自Web版本，添加测试功能
+         */
+        class WebTestEvaluationApp {
+            constructor() {
+                this.gradeClassSelector = null;
+                this.subjectEvaluator = null;
+                this.progressTracker = null;
+                this.dataSubmitter = null;
+                
+                this.currentData = {
+                    grade: '',
+                    class: '',
+                    evaluations: {}
+                };
+                
+                this.isFormEnabled = false;
+                this.debugMode = false;
+            }
+            
+            async init() {
+                // 初始化数据提交器
+                this.dataSubmitter = new WebDataSubmitter();
+                
+                // 显示服务器地址
+                this.displayServerInfo();
+                
+                // 检查服务器连接
+                await this.checkServerConnection();
+                
+                // 初始化年级班级选择器
+                const selectorContainer = document.createElement('div');
+                document.getElementById('app').appendChild(selectorContainer);
+                
+                this.gradeClassSelector = new GradeClassSelector(selectorContainer);
+                this.gradeClassSelector.render();
+                this.gradeClassSelector.onSelectionChange((selection) => {
+                    this.handleGradeClassChange(selection);
+                });
+                
+                // 初始化进度跟踪器
+                const progressContainer = document.createElement('div');
+                document.getElementById('app').appendChild(progressContainer);
+                
+                this.progressTracker = new ProgressTracker(progressContainer);
+                this.progressTracker.render();
+                
+                // 初始化学科评价器
+                const evaluatorContainer = document.createElement('div');
+                evaluatorContainer.setAttribute('data-evaluator-container', 'true');
+                document.getElementById('app').appendChild(evaluatorContainer);
+                
+                this.subjectEvaluator = new SubjectEvaluator();
+                this.subjectEvaluator.onDataChange((evaluationData) => {
+                    this.handleEvaluationChange(evaluationData);
+                });
+                
+                // 添加提交按钮
+                this.addSubmitButton();
+                
+                // 设置测试控件
+                this.setupTestControls();
+                
+                this.log('Web测试应用初始化完成');
+            }
+            
+            displayServerInfo() {
+                const serverAddress = this.dataSubmitter.getServerUrl();
+                const addressElement = document.getElementById('server-address');
+                addressElement.innerHTML = `📡 服务器地址: <strong>${serverAddress}</strong>`;
+            }
+            
+            async checkServerConnection() {
+                const addressElement = document.getElementById('server-address');
+                addressElement.innerHTML = '🔄 正在检查服务器连接...';
+                
+                const result = await this.dataSubmitter.checkConnection();
+                
+                if (result.success) {
+                    const serverAddress = this.dataSubmitter.getServerUrl();
+                    addressElement.innerHTML = `✅ 已连接到服务器: <strong>${serverAddress}</strong> (已收到 ${result.receivedCount} 份评价)`;
+                    addressElement.style.background = '#d4edda';
+                    addressElement.style.color = '#155724';
+                    this.log(`服务器连接成功: ${serverAddress}`);
+                } else {
+                    addressElement.innerHTML = `❌ 服务器连接失败: ${result.message}`;
+                    addressElement.style.background = '#f8d7da';
+                    addressElement.style.color = '#721c24';
+                    this.log(`服务器连接失败: ${result.message}`);
+                }
+            }
+            
+            handleGradeClassChange(selection) {
+                this.currentData.grade = selection.grade;
+                this.currentData.class = selection.class;
+                
+                this.log(`年级班级选择变化: ${selection.grade} ${selection.class}, 完整: ${selection.isComplete}`);
+                
+                if (selection.isComplete && !this.isFormEnabled) {
+                    this.enableEvaluationForm();
+                } else if (!selection.isComplete && this.isFormEnabled) {
+                    this.disableEvaluationForm();
+                }
+            }
+            
+            enableEvaluationForm() {
+                this.isFormEnabled = true;
+                // 获取评价器容器
+                const evaluatorContainer = document.querySelector('[data-evaluator-container]');
+                if (evaluatorContainer) {
+                    this.subjectEvaluator.render(evaluatorContainer);
+                    this.log('评价表单已启用并渲染');
+                } else {
+                    this.log('错误: 找不到评价器容器');
+                }
+            }
+            
+            disableEvaluationForm() {
+                this.isFormEnabled = false;
+                const evaluatorContainer = document.querySelector('[data-evaluator-container]');
+                if (evaluatorContainer) {
+                    evaluatorContainer.innerHTML = '';
+                    this.log('评价表单已禁用');
+                }
+            }
+            
+            handleEvaluationChange(evaluationData) {
+                this.currentData.evaluations = evaluationData.scores;
+                
+                const stats = evaluationData.completion;
+                this.progressTracker.updateProgress(stats.completedItems, stats.incompleteItems);
+                
+                this.updateSubmitButton(stats.isComplete);
+                
+                this.log(`评价数据变化: 已完成 ${stats.completedItems}/${stats.totalItems} 项`);
+            }
+            
+            addSubmitButton() {
+                const submitSection = document.createElement('div');
+                submitSection.className = 'submit-section';
+                submitSection.innerHTML = `
+                    <button id="submit-btn" class="submit-btn disabled" disabled>
+                        提交评价
+                    </button>
+                `;
+                
+                document.getElementById('app').appendChild(submitSection);
+                
+                document.getElementById('submit-btn').addEventListener('click', () => {
+                    this.handleSubmit();
+                });
+            }
+            
+            updateSubmitButton(enabled) {
+                const submitBtn = document.getElementById('submit-btn');
+                
+                if (enabled) {
+                    submitBtn.classList.remove('disabled');
+                    submitBtn.classList.add('enabled');
+                    submitBtn.disabled = false;
+                } else {
+                    submitBtn.classList.remove('enabled');
+                    submitBtn.classList.add('disabled');
+                    submitBtn.disabled = true;
+                }
+            }
+            
+            async handleSubmit() {
+                if (!this.validateData()) {
+                    return;
+                }
+                
+                const confirmed = confirm(
+                    `确认提交评价？\n\n年级：${this.currentData.grade}\n班级：${this.currentData.class}\n已完成：${Object.keys(this.currentData.evaluations).length} 个学科`
+                );
+                
+                if (!confirmed) {
+                    return;
+                }
+                
+                try {
+                    const submitBtn = document.getElementById('submit-btn');
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = '提交中...';
+                    
+                    this.log('开始提交评价数据...');
+                    const result = await this.dataSubmitter.submitData(this.currentData);
+                    
+                    alert(`✅ ${result.message}\n\n这是第 ${result.receivedCount} 份提交的评价。\n\n感谢您的认真评价！`);
+                    this.log(`提交成功: ${result.message}`);
+                    
+                    this.resetForm();
+                    
+                } catch (error) {
+                    alert(`❌ 提交失败：${error.message}\n\n数据已自动保存到本地备份。\n请联系管理员或稍后重试。`);
+                    this.log(`提交失败: ${error.message}`);
+                    
+                    const submitBtn = document.getElementById('submit-btn');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '提交评价';
+                }
+            }
+            
+            validateData() {
+                if (!this.currentData.grade || !this.currentData.class) {
+                    alert('请先选择年级和班级！');
+                    return false;
+                }
+                
+                const evaluationData = this.subjectEvaluator.getEvaluationData();
+                const stats = evaluationData.completion;
+                if (!stats.isComplete) {
+                    const incompleteCount = stats.incompleteItems.length;
+                    alert(`还有 ${incompleteCount} 个评价项目未完成，请完成所有评价后再提交。`);
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            resetForm() {
+                this.currentData = {
+                    grade: '',
+                    class: '',
+                    evaluations: {}
+                };
+                
+                this.gradeClassSelector.reset();
+                if (this.subjectEvaluator) {
+                    this.subjectEvaluator.reset();
+                }
+                this.progressTracker.updateProgress(0, []);
+                this.updateSubmitButton(false);
+                
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.log('表单已重置');
+            }
+            
+            // ========== 测试功能 ==========
+            
+            setupTestControls() {
+                document.getElementById('auto-select-btn').addEventListener('click', () => {
+                    this.autoSelectGradeClass();
+                });
+                
+                document.getElementById('auto-fill-btn').addEventListener('click', () => {
+                    this.autoFillAllAnswers();
+                });
+                
+                document.getElementById('clear-all-btn').addEventListener('click', () => {
+                    this.clearAllAnswers();
+                });
+                
+                document.getElementById('debug-btn').addEventListener('click', () => {
+                    this.toggleDebugMode();
+                });
+                
+                this.log('测试控件已设置');
+            }
+            
+            autoSelectGradeClass() {
+                const grades = ['七年级', '八年级', '九年级'];
+                const classes = ['1班', '2班', '3班', '4班', '5班', '6班', '7班', '8班', '9班', '10班'];
+                
+                const randomGrade = grades[Math.floor(Math.random() * grades.length)];
+                const randomClass = classes[Math.floor(Math.random() * classes.length)];
+                
+                // 设置选择器的值
+                const gradeSelect = document.getElementById('grade-select');
+                const classSelect = document.getElementById('class-select');
+                
+                if (gradeSelect && classSelect) {
+                    gradeSelect.value = randomGrade;
+                    gradeSelect.dispatchEvent(new Event('change'));
+                    
+                    setTimeout(() => {
+                        classSelect.value = randomClass;
+                        classSelect.dispatchEvent(new Event('change'));
+                        this.log(`自动选择: ${randomGrade} ${randomClass}`);
+                        alert(`✅ 已自动选择：${randomGrade} ${randomClass}`);
+                    }, 100);
+                } else {
+                    alert('❌ 找不到年级班级选择器');
+                    this.log('错误: 找不到年级班级选择器');
+                }
+            }
+            
+            autoFillAllAnswers() {
+                if (!this.subjectEvaluator || !this.isFormEnabled) {
+                    alert('请先选择年级和班级！');
+                    return;
+                }
+                
+                this.log('开始自动填充答案...');
+                
+                // 等待界面渲染完成后填充答案
+                setTimeout(() => {
+                    this.fillRandomAnswers();
+                }, 500);
+            }
+            
+            fillRandomAnswers() {
+                const options = ['A', 'B', 'C', 'D'];
+                const weights = [0.4, 0.3, 0.2, 0.1]; // 偏向高分
+                
+                // 获取所有单选按钮
+                const radioButtons = document.querySelectorAll('input[type="radio"]');
+                const groupedRadios = {};
+                
+                this.log(`找到 ${radioButtons.length} 个单选按钮`);
+                
+                // 按组分类单选按钮
+                radioButtons.forEach(radio => {
+                    const groupName = radio.name;
+                    if (!groupedRadios[groupName]) {
+                        groupedRadios[groupName] = [];
+                    }
+                    groupedRadios[groupName].push(radio);
+                });
+                
+                const groupCount = Object.keys(groupedRadios).length;
+                this.log(`分组数量: ${groupCount}`);
+                
+                // 为每组随机选择一个选项
+                let filledCount = 0;
+                Object.keys(groupedRadios).forEach(groupName => {
+                    const radios = groupedRadios[groupName];
+                    
+                    // 加权随机选择
+                    const randomValue = Math.random();
+                    let cumulativeWeight = 0;
+                    let selectedOption = 'A';
+                    
+                    for (let i = 0; i < options.length; i++) {
+                        cumulativeWeight += weights[i];
+                        if (randomValue <= cumulativeWeight) {
+                            selectedOption = options[i];
+                            break;
+                        }
+                    }
+                    
+                    // 选中对应的单选按钮
+                    const targetRadio = radios.find(radio => radio.value === selectedOption);
+                    if (targetRadio) {
+                        targetRadio.checked = true;
+                        targetRadio.dispatchEvent(new Event('change'));
+                        filledCount++;
+                    }
+                });
+                
+                this.log(`已填充 ${filledCount} 个评价项目`);
+                alert(`✅ 已随机填充所有170个评价项目！\n偏向高分选项，可以点击不同Tab查看各学科评价，然后提交测试。`);
+            }
+            
+            clearAllAnswers() {
+                if (!this.subjectEvaluator) {
+                    alert('没有可清空的内容！');
+                    return;
+                }
+                
+                // 清空所有单选按钮
+                const radioButtons = document.querySelectorAll('input[type="radio"]:checked');
+                radioButtons.forEach(radio => {
+                    radio.checked = false;
+                });
+                
+                // 重置评价器数据
+                this.subjectEvaluator.reset();
+                
+                this.log(`已清空 ${radioButtons.length} 个选中的答案`);
+                alert('✅ 已清空所有答案！');
+            }
+            
+            toggleDebugMode() {
+                this.debugMode = !this.debugMode;
+                const debugInfo = document.getElementById('debug-info');
+                const debugBtn = document.getElementById('debug-btn');
+                
+                if (this.debugMode) {
+                    debugInfo.style.display = 'block';
+                    debugBtn.textContent = '🔍 隐藏调试信息';
+                    this.log('调试模式已开启');
+                } else {
+                    debugInfo.style.display = 'none';
+                    debugBtn.textContent = '🔍 显示调试信息';
+                }
+            }
+            
+            log(message) {
+                if (this.debugMode) {
+                    const debugContent = document.getElementById('debug-content');
+                    const timestamp = new Date().toLocaleTimeString();
+                    debugContent.innerHTML += `[${timestamp}] ${message}<br>`;
+                    debugContent.scrollTop = debugContent.scrollHeight;
+                }
+                console.log(`[WebTest] ${message}`);
+            }
+        }
+
+        // 启动Web测试应用
+        document.addEventListener('DOMContentLoaded', () => {
+            const app = new WebTestEvaluationApp();
+            app.init();
+        });
+    </script>
+</body>
+</html>

@@ -75,11 +75,12 @@
                 
                 // 初始化学科评价器
                 const evaluatorContainer = document.createElement('div');
+                evaluatorContainer.setAttribute('data-evaluator-container', 'true');
                 document.getElementById('app').appendChild(evaluatorContainer);
                 
-                this.subjectEvaluator = new SubjectEvaluator(evaluatorContainer);
-                this.subjectEvaluator.onEvaluationChange((evaluations) => {
-                    this.handleEvaluationChange(evaluations);
+                this.subjectEvaluator = new SubjectEvaluator();
+                this.subjectEvaluator.onDataChange((evaluationData) => {
+                    this.handleEvaluationChange(evaluationData);
                 });
                 
                 // 添加提交按钮
@@ -100,7 +101,7 @@
                 
                 if (result.success) {
                     const serverAddress = this.dataSubmitter.getServerUrl();
-                    addressElement.innerHTML = `✅ 已连接到服务器: <strong>${serverAddress}</strong> (已收到 ${result.receivedCount} 份评价)`;
+                    addressElement.innerHTML = `✅ 服务器连接正常: <strong>${serverAddress}</strong>`;
                     addressElement.style.background = '#d4edda';
                     addressElement.style.color = '#155724';
                 } else {
@@ -123,21 +124,28 @@
             
             enableEvaluationForm() {
                 this.isFormEnabled = true;
-                this.subjectEvaluator.render();
+                // 获取评价器容器
+                const evaluatorContainer = document.querySelector('[data-evaluator-container]');
+                if (evaluatorContainer) {
+                    this.subjectEvaluator.render(evaluatorContainer);
+                }
             }
             
             disableEvaluationForm() {
                 this.isFormEnabled = false;
-                this.subjectEvaluator.clear();
+                const evaluatorContainer = document.querySelector('[data-evaluator-container]');
+                if (evaluatorContainer) {
+                    evaluatorContainer.innerHTML = '';
+                }
             }
             
-            handleEvaluationChange(evaluations) {
-                this.currentData.evaluations = evaluations;
+            handleEvaluationChange(evaluationData) {
+                this.currentData.evaluations = evaluationData.scores;
                 
-                const stats = this.subjectEvaluator.getCompletionStats();
-                this.progressTracker.update(stats.completed, stats.total);
+                const stats = evaluationData.completion;
+                this.progressTracker.updateProgress(stats.completedItems, stats.incompleteItems);
                 
-                this.updateSubmitButton(stats.completed === stats.total);
+                this.updateSubmitButton(stats.isComplete);
             }
             
             addSubmitButton() {
@@ -209,10 +217,11 @@
                     return false;
                 }
                 
-                const stats = this.subjectEvaluator.getCompletionStats();
-                if (stats.completed < stats.total) {
-                    const incomplete = this.subjectEvaluator.getIncompleteSubjects();
-                    alert(`还有 ${incomplete.length} 个学科未完成评价：\n\n${incomplete.join('\n')}\n\n请完成所有评价后再提交。`);
+                const evaluationData = this.subjectEvaluator.getEvaluationData();
+                const stats = evaluationData.completion;
+                if (!stats.isComplete) {
+                    const incompleteCount = stats.incompleteItems.length;
+                    alert(`还有 ${incompleteCount} 个评价项目未完成，请完成所有评价后再提交。`);
                     return false;
                 }
                 
@@ -227,8 +236,10 @@
                 };
                 
                 this.gradeClassSelector.reset();
-                this.subjectEvaluator.reset();
-                this.progressTracker.update(0, 170);
+                if (this.subjectEvaluator) {
+                    this.subjectEvaluator.reset();
+                }
+                this.progressTracker.updateProgress(0, []);
                 this.updateSubmitButton(false);
                 
                 window.scrollTo({ top: 0, behavior: 'smooth' });

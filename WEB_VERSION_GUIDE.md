@@ -127,7 +127,8 @@
 │   ├── data_analyzer.py        # 数据分析器
 │   └── evaluation_data/        # 数据存储目录
 └── student/
-    ├── web.html               # Web版学生页面
+    ├── index.html             # Web版学生页面
+    ├── web-test.html          # Web版测试页面（一键填充功能）
     ├── styles/main.css        # 样式文件
     └── js/components/         # JavaScript组件
         ├── GradeClassSelector.js
@@ -135,6 +136,24 @@
         ├── ProgressTracker.js
         └── WebDataSubmitter.js
 ```
+
+## 🧪 测试功能
+
+### Web版测试页面
+访问 `http://管理员IP:18888/web-test.html` 可以使用测试功能：
+
+**测试功能包括：**
+- 🎯 **自动选择年级班级** - 随机选择年级和班级
+- 🎲 **随机填充所有答案** - 自动完成170个评价项目（偏向高分）
+- 🗑️ **清空所有答案** - 重置所有评价数据
+- 🔍 **显示调试信息** - 查看详细的操作日志
+
+**测试步骤：**
+1. 确保Web服务器已启动
+2. 访问测试页面：`http://管理员IP:18888/web-test.html`
+3. 点击"自动选择年级班级"或手动选择
+4. 点击"随机填充所有答案"自动完成所有评价
+5. 点击提交按钮测试完整流程
 
 ## 🎯 优势对比
 

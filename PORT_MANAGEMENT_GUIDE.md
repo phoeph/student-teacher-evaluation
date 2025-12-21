@@ -132,6 +132,11 @@ lsof -ti:18888 | xargs kill -9
    ```bash
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
    ```
+3. **macOS特殊问题**：如果安装后仍然检测不到tkinter，启动脚本会自动尝试多个Python路径：
+   - `/opt/homebrew/bin/python3` (新版Homebrew)
+   - `/usr/local/bin/python3` (旧版Homebrew)  
+   - `/usr/bin/python3` (系统Python)
+4. **手动解决**：查看 `MACOS_TKINTER_FIX.md` 获取详细修复指南
 
 ### Linux安装方法：
 ```bash

@@ -94,7 +94,8 @@ class DataAnalyzer:
             # 按学科统计（跨年级班级）
             subject_all_data = defaultdict(list)
             for data in self.raw_data:
-                for subject, dimensions in data['subjects'].items():
+                evaluations = data.get('evaluations', data.get('subjects', {}))
+                for subject, dimensions in evaluations.items():
                     subject_all_data[subject].append(dimensions)
             
             for subject, all_dimensions in subject_all_data.items():
@@ -117,7 +118,8 @@ class DataAnalyzer:
             grade = data['grade']
             class_name = data['class']
             
-            for subject, dimensions in data['subjects'].items():
+            evaluations = data.get('evaluations', data.get('subjects', {}))
+            for subject, dimensions in evaluations.items():
                 grouped[grade][class_name][subject].append(dimensions)
         
         return grouped
@@ -209,7 +211,8 @@ class DataAnalyzer:
         dimension_averages = defaultdict(list)
         
         for data in self.raw_data:
-            for subject, dimensions in data['subjects'].items():
+            evaluations = data.get('evaluations', data.get('subjects', {}))
+            for subject, dimensions in evaluations.items():
                 for dimension, score in dimensions.items():
                     if score is not None:
                         all_scores.append(score)
@@ -371,7 +374,8 @@ class DataAnalyzer:
                     
                     # 为每个学科创建一行
                     for subject in all_subjects:
-                        if subject in data['subjects']:
+                        evaluations = data.get('evaluations', data.get('subjects', {}))
+                        if subject in evaluations:
                             # 基本信息
                             ws.cell(row=row, column=1, value=data['grade'])
                             ws.cell(row=row, column=2, value=data['class'])
@@ -380,8 +384,8 @@ class DataAnalyzer:
                             
                             # 填入该学科的10个维度分数
                             for col, dimension in enumerate(self.dimensions, 5):
-                                if dimension in data['subjects'][subject]:
-                                    score = data['subjects'][subject][dimension]
+                                if dimension in evaluations[subject]:
+                                    score = evaluations[subject][dimension]
                                     if score is not None:
                                         ws.cell(row=row, column=col, value=score)
                                     else:

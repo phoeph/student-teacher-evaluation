@@ -98,47 +98,88 @@ if [ $? -ne 0 ]; then
         fi
     fi
     
-    # 再次检查tkinter
+    # 再次检查tkinter - 尝试多个Python路径
     echo "重新检查tkinter..."
-    python3 -c "import tkinter" 2>/dev/null
-    if [ $? -ne 0 ]; then
-        echo "❌ tkinter安装失败，启动控制台界面..."
-        echo "💡 请手动安装python3-tk包或重新安装Python"
-        echo ""
+    
+    # 定义启动GUI的函数
+    start_gui_with_fallback() {
+        local python_cmd="$1"
+        local python_name="$2"
         
-        # 启动控制台版本
-        python3 << 'EOF'
-from web_server import WebServer
-import time
-
-print('启动Web服务器...')
-server = WebServer()
-success, message = server.start_server()
-
-if success:
-    print(f'✅ {message}')
-    print('📋 请将上述地址告知学生，学生在浏览器中输入该地址即可直接进行评价')
-    print('按 Ctrl+C 停止服务器')
-    try:
-        while True:
-            time.sleep(1)
-    except KeyboardInterrupt:
-        print('\n正在停止服务器...')
-        server.stop_server()
-        print('服务器已停止')
-else:
-    print(f'❌ 启动失败: {message}')
-    input('按回车键退出...')
-EOF
-    else
-        echo "✅ tkinter安装成功！启动图形界面..."
-        echo ""
-        python3 web_admin_gui.py
+        echo "尝试使用 $python_name 启动图形界面..."
+        
+        # 尝试启动GUI，捕获错误
+        if timeout 10s $python_cmd web_admin_gui.py 2>/dev/null; then
+            echo "✅ 图形界面启动成功"
+            exit 0
+        else
+            echo "❌ $python_name 图形界面启动失败，可能是系统兼容性问题"
+            return 1
+        fi
+    }
+    
+    # 尝试当前python3
+    python3 -c "import tkinter" 2>/dev/null
+    if [ $? -eq 0 ]; then
+        start_gui_with_fallback "python3" "当前Python3"
     fi
+    
+    # macOS特殊处理：尝试Homebrew Python
+    if [[ "$OSTYPE" == "darwin"* ]]; then
+        # 尝试Homebrew Python路径
+        for python_path in /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+            if [ -x "$python_path" ]; then
+                echo "检查 $python_path 的tkinter支持..."
+                $python_path -c "import tkinter" 2>/dev/null
+                if [ $? -eq 0 ]; then
+                    start_gui_with_fallback "$python_path" "Homebrew Python"
+                fi
+            fi
+        done
+        
+        # 尝试系统Python（但要小心版本兼容性）
+        if command -v /usr/bin/python3 &> /dev/null; then
+            echo "检查系统Python的tkinter支持..."
+            /usr/bin/python3 -c "import tkinter" 2>/dev/null
+            if [ $? -eq 0 ]; then
+                echo "⚠️  系统Python支持tkinter，但可能存在版本兼容性问题"
+                echo "尝试启动图形界面（如果失败将自动回退到控制台版本）..."
+                
+                # 使用更短的超时时间，因为系统Python可能有兼容性问题
+                if timeout 5s /usr/bin/python3 web_admin_gui.py 2>/dev/null; then
+                    echo "✅ 系统Python图形界面启动成功"
+                    exit 0
+                else
+                    echo "❌ 系统Python图形界面启动失败（可能是macOS版本兼容性问题）"
+                fi
+            fi
+        fi
+    fi
+    
+    echo ""
+    echo "🔄 所有图形界面启动尝试都失败，自动启动控制台版本..."
+    echo "💡 控制台版本提供完整的交互式菜单，功能与图形界面相同"
+    echo ""
+    
+    # 启动交互式Web控制台版本
+    python3 simple_console.py
 else
     echo "✅ 检测到GUI支持，启动Web版图形界面..."
     echo ""
-    python3 web_admin_gui.py
+    
+    # 尝试启动GUI，如果失败则回退到控制台版本
+    if timeout 10s python3 web_admin_gui.py 2>/dev/null; then
+        echo "✅ 图形界面启动成功"
+        exit 0
+    else
+        echo "❌ 图形界面启动失败，可能是系统兼容性问题"
+        echo "🔄 自动启动控制台版本..."
+        echo "💡 控制台版本提供完整的交互式菜单，功能与图形界面相同"
+        echo ""
+        
+        # 启动交互式Web控制台版本
+        python3 simple_console.py
+    fi
 fi
 
 echo ""
