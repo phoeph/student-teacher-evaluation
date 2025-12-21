@@ -360,15 +360,27 @@ class DataAnalyzer:
             row = 2
             for data in self.raw_data:
                 if data['grade'] == grade:
-                    # 格式化提交时间
-                    timestamp = data.get('timestamp', '')
+                    # 格式化提交时间 - 支持多种时间戳格式
+                    timestamp = data.get('timestamp') or data.get('received_at') or data.get('server_timestamp', '')
                     if timestamp:
                         try:
                             from datetime import datetime
-                            dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
-                            formatted_time = dt.strftime('%Y-%m-%d %H:%M:%S')
-                        except:
-                            formatted_time = timestamp
+                            # 处理不同的时间格式
+                            if 'T' in timestamp:
+                                # ISO格式: 2025-12-21T09:19:06.700445
+                                dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+                                formatted_time = dt.strftime('%Y-%m-%d %H:%M:%S')
+                            elif '_' in timestamp:
+                                # 服务器时间戳格式: 20251221_091906
+                                dt = datetime.strptime(timestamp, '%Y%m%d_%H%M%S')
+                                formatted_time = dt.strftime('%Y-%m-%d %H:%M:%S')
+                            else:
+                                # 其他格式，尝试直接解析
+                                dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
+                                formatted_time = dt.strftime('%Y-%m-%d %H:%M:%S')
+                        except Exception as e:
+                            # 如果解析失败，使用原始时间戳
+                            formatted_time = str(timestamp)
                     else:
                         formatted_time = '未知'
                     
