@@ -35,6 +35,30 @@ if [ $? -ne 0 ]; then
 fi
 echo ""
 
+# 检查并清理端口占用
+echo "检查端口18888占用情况..."
+PORT_PID=$(lsof -ti:18888)
+if [ ! -z "$PORT_PID" ]; then
+    echo "⚠️  发现端口18888被进程 $PORT_PID 占用"
+    echo "正在终止占用进程..."
+    kill -9 $PORT_PID 2>/dev/null
+    sleep 2
+    
+    # 再次检查
+    PORT_PID=$(lsof -ti:18888)
+    if [ ! -z "$PORT_PID" ]; then
+        echo "❌ 无法终止占用进程，请手动处理"
+        echo "手动命令: sudo kill -9 $PORT_PID"
+        read -p "按回车键退出..."
+        exit 1
+    else
+        echo "✅ 端口18888已清理"
+    fi
+else
+    echo "✅ 端口18888可用"
+fi
+echo ""
+
 # 切换到admin目录
 cd "$(dirname "$0")/admin"
 

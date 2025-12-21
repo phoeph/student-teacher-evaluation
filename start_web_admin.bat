@@ -36,6 +36,37 @@ if errorlevel 1 (
 )
 echo.
 
+REM 检查并清理端口占用
+echo 检查端口18888占用情况...
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr :18888') do (
+    set PORT_PID=%%a
+)
+
+if defined PORT_PID (
+    echo ⚠️  发现端口18888被进程 %PORT_PID% 占用
+    echo 正在终止占用进程...
+    taskkill /PID %PORT_PID% /F >nul 2>&1
+    timeout /t 2 >nul
+    
+    REM 再次检查
+    set PORT_PID=
+    for /f "tokens=5" %%a in ('netstat -aon ^| findstr :18888') do (
+        set PORT_PID=%%a
+    )
+    
+    if defined PORT_PID (
+        echo ❌ 无法终止占用进程，请手动处理
+        echo 手动命令: taskkill /PID %PORT_PID% /F
+        pause
+        exit /b 1
+    ) else (
+        echo ✅ 端口18888已清理
+    )
+) else (
+    echo ✅ 端口18888可用
+)
+echo.
+
 REM 切换到admin目录
 cd /d "%~dp0admin"
 
