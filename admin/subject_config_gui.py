@@ -84,18 +84,26 @@ class SubjectConfigGUI:
     
     def create_subject_selection_tab(self, notebook):
         """创建学科选择标签页"""
-        frame = ttk.Frame(notebook, padding="10")
-        notebook.add(frame, text="学科选择")
+        self.subject_selection_frame = ttk.Frame(notebook, padding="10")
+        notebook.add(self.subject_selection_frame, text="学科选择")
+        
+        # 存储主要组件的引用，便于动态更新
+        self.rebuild_subject_selection_content()
+    
+    def rebuild_subject_selection_content(self):
+        """重建学科选择内容（用于动态更新）"""
+        # 清空现有内容
+        for widget in self.subject_selection_frame.winfo_children():
+            widget.destroy()
         
         # 说明文字
-        instruction = ttk.Label(frame, 
+        instruction = ttk.Label(self.subject_selection_frame, 
             text="请选择需要评价的学科。学生端将只显示选中的学科进行评价。",
             font=('Arial', 10), foreground='blue')
         instruction.pack(pady=(0, 15))
         
-        # 创建滚动框架 - 使用Frame代替Canvas避免黑框问题
         # 创建主容器
-        main_container = ttk.Frame(frame)
+        main_container = ttk.Frame(self.subject_selection_frame)
         main_container.pack(fill=tk.BOTH, expand=True)
         
         # 创建滚动区域
@@ -120,8 +128,12 @@ class SubjectConfigGUI:
             
             # 分组内的学科
             for i, subject in enumerate(subjects):
-                var = tk.BooleanVar()
-                self.subject_vars[subject] = var
+                # 如果是新添加的学科，创建新的变量
+                if subject not in self.subject_vars:
+                    var = tk.BooleanVar()
+                    self.subject_vars[subject] = var
+                else:
+                    var = self.subject_vars[subject]
                 
                 cb = ttk.Checkbutton(group_frame, text=subject, variable=var,
                                    command=self.on_subject_change)
@@ -131,7 +143,7 @@ class SubjectConfigGUI:
         scrollbar.pack(side="right", fill="y")
         
         # 全选/全不选按钮
-        button_frame = ttk.Frame(frame)
+        button_frame = ttk.Frame(self.subject_selection_frame)
         button_frame.pack(fill=tk.X, pady=(10, 0))
         
         ttk.Button(button_frame, text="全选", 
@@ -302,9 +314,15 @@ class SubjectConfigGUI:
             var.set(True)  # 新添加的学科默认启用
             self.subject_vars[subject_name] = var
             
-            # 找到对应的分组框架并添加复选框
-            # 这里需要重新构建界面，简化处理
-            messagebox.showinfo("提示", f"学科 '{subject_name}' 已添加到 '{group_name}' 分组\n请保存配置后，新学科将在学生端生效")
+            # 重建整个学科选择界面
+            self.rebuild_subject_selection_content()
+            
+            # 重新加载当前配置状态
+            enabled_subjects = set(self.config_manager.get_enabled_subjects())
+            for subject, var in self.subject_vars.items():
+                var.set(subject in enabled_subjects)
+            
+            print(f"动态添加学科成功: {subject_name} -> {group_name}")
             
         except Exception as e:
             print(f"动态添加学科到界面失败: {e}")
@@ -328,6 +346,14 @@ class SubjectConfigGUI:
                 # 从界面变量中移除
                 if subject_name in self.subject_vars:
                     del self.subject_vars[subject_name]
+                
+                # 重建学科选择界面
+                self.rebuild_subject_selection_content()
+                
+                # 重新加载当前配置状态
+                enabled_subjects = set(self.config_manager.get_enabled_subjects())
+                for subject, var in self.subject_vars.items():
+                    var.set(subject in enabled_subjects)
                 
                 self.refresh_custom_subject_list()
                 self.refresh_summary()

@@ -351,10 +351,14 @@ class DataAnalyzer:
         from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
         from openpyxl.utils import get_column_letter
         
-        # 获取所有学科
-        all_subjects = []
-        for subjects in self.subject_groups.values():
-            all_subjects.extend(subjects)
+        # 从实际数据中获取所有出现过的学科
+        all_subjects_in_data = set()
+        for data in self.raw_data:
+            evaluations = data.get('evaluations', data.get('subjects', {}))
+            all_subjects_in_data.update(evaluations.keys())
+        
+        all_subjects = sorted(list(all_subjects_in_data))
+        print(f"Excel明细表 - 实际数据中的学科: {all_subjects}")
         
         for grade in self.statistics['summary']['by_grade'].keys():
             ws = wb.create_sheet(f"{grade}明细")
@@ -377,8 +381,11 @@ class DataAnalyzer:
             
             # 数据行
             row = 2
+            data_count = 0
+            
             for data in self.raw_data:
                 if data['grade'] == grade:
+                    data_count += 1
                     # 格式化提交时间 - 支持多种时间戳格式
                     timestamp = data.get('timestamp') or data.get('received_at') or data.get('server_timestamp', '')
                     if timestamp:
@@ -406,7 +413,7 @@ class DataAnalyzer:
                     # 获取评价数据 - 兼容不同的数据格式
                     evaluations = data.get('evaluations', data.get('subjects', {}))
                     
-                    # 为每个学科创建一行
+                    # 为每个实际存在的学科创建一行
                     for subject in all_subjects:
                         if subject in evaluations:
                             # 基本信息
@@ -439,8 +446,8 @@ class DataAnalyzer:
                                     cell.fill = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
                             
                             row += 1
-                    
-                    print(f"处理数据: {data['grade']} {data['class']} - {len(evaluations)}个学科 - 行号: {row-len(evaluations)}-{row-1}")
+            
+            print(f"Excel明细表 - {grade}: 处理了{data_count}份数据，生成了{row-2}行记录")
             
             # 设置列宽
             ws.column_dimensions['A'].width = 12  # 年级
@@ -448,6 +455,8 @@ class DataAnalyzer:
             ws.column_dimensions['C'].width = 20  # 提交时间
             ws.column_dimensions['D'].width = 12  # 学科
             # 为10个维度列设置宽度
+            for i in range(5, len(headers) + 1):
+                ws.column_dimensions[get_column_letter(i)].width = 10
             for i in range(5, len(headers) + 1):
                 ws.column_dimensions[get_column_letter(i)].width = 10
     
