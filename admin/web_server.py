@@ -3,6 +3,7 @@
 """
 完整的Web服务器
 提供学生评价页面和数据接收功能
+支持动态学科配置
 """
 
 import json
@@ -15,6 +16,13 @@ from urllib.parse import urlparse, parse_qs
 import threading
 import time
 import queue
+
+# 导入学科配置管理器
+try:
+    from subject_config import subject_config
+except ImportError:
+    # 如果导入失败，使用默认配置
+    subject_config = None
 
 
 class WebServer:
@@ -138,6 +146,34 @@ class WebServer:
                 
                 elif path == '/api/status':
                     self._send_json_response(server.get_status())
+                
+                elif path == '/api/config':
+                    # 返回学科配置
+                    if subject_config:
+                        config_data = subject_config.export_config_for_web()
+                    else:
+                        # 默认配置
+                        config_data = {
+                            "subjects": {
+                                '主要学科': ['语文', '数学', '英语'],
+                                '理科': ['物理', '化学', '生物'],
+                                '文科': ['历史', '地理', '政治'],
+                                '艺体': ['音乐', '体育', '美术'],
+                                '其他': ['信息', '心理', '劳技', '通用', '其他']
+                            },
+                            "dimensions": [
+                                '教学态度', '教学内容', '教学方法', '组织教学', '仪表语言',
+                                '学生参与', '作业情况', '辅导答疑', '准备出勤', '教学效果'
+                            ],
+                            "options": {
+                                'A': {'text': '优秀', 'score': 10},
+                                'B': {'text': '良好', 'score': 9},
+                                'C': {'text': '一般', 'score': 7},
+                                'D': {'text': '较差', 'score': 5}
+                            }
+                        }
+                    
+                    self._send_json_response(config_data)
                 
                 # 静态文件服务
                 else:

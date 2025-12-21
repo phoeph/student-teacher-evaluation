@@ -123,6 +123,9 @@ class WebAdminGUI:
                                   command=self.open_student_page, state=tk.DISABLED)
         self.open_btn.pack(side=tk.LEFT, padx=(0, 5))
         
+        ttk.Button(button_frame, text="学科配置", 
+                  command=self.open_subject_config).pack(side=tk.LEFT, padx=(0, 5))
+        
         ttk.Button(button_frame, text="刷新状态", 
                   command=self.refresh_status).pack(side=tk.LEFT)
     
@@ -466,6 +469,16 @@ class WebAdminGUI:
                 
         except Exception as e:
             messagebox.showerror("错误", f"备份数据失败: {str(e)}")
+    
+    def open_subject_config(self):
+        """打开学科配置界面"""
+        try:
+            from subject_config_gui import SubjectConfigGUI
+            config_gui = SubjectConfigGUI(parent=self.root)
+        except ImportError as e:
+            messagebox.showerror("错误", f"无法打开学科配置界面: {str(e)}")
+        except Exception as e:
+            messagebox.showerror("错误", f"打开学科配置失败: {str(e)}")
     
     def start_status_update(self):
         """启动状态更新线程"""

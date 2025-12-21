@@ -52,6 +52,106 @@ class WebDataSubmitter {
     }
     
     /**
+     * 显示感谢页面并自动刷新
+     */
+    showThankYouPage(result) {
+        // 创建感谢页面覆盖层
+        const overlay = document.createElement('div');
+        overlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        `;
+        
+        const thankYouBox = document.createElement('div');
+        thankYouBox.style.cssText = `
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: fadeInScale 0.5s ease-out;
+        `;
+        
+        // 添加动画样式
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeInScale {
+                from {
+                    opacity: 0;
+                    transform: scale(0.8);
+                }
+                to {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+            
+            .countdown {
+                font-size: 18px;
+                color: #3498db;
+                font-weight: bold;
+                margin-top: 20px;
+            }
+        `;
+        document.head.appendChild(style);
+        
+        let countdown = 10;
+        
+        thankYouBox.innerHTML = `
+            <div style="font-size: 48px; color: #27ae60; margin-bottom: 20px;">✅</div>
+            <h2 style="color: #2c3e50; margin-bottom: 15px;">评价提交成功！</h2>
+            <p style="color: #7f8c8d; font-size: 16px; line-height: 1.6;">
+                ${result.message}<br>
+                这是第 <strong>${result.receivedCount}</strong> 份提交的评价
+            </p>
+            <div style="margin: 30px 0; padding: 20px; background: #ecf0f1; border-radius: 8px;">
+                <p style="color: #2c3e50; margin: 0; font-size: 18px;">
+                    🎉 感谢您的认真评价！
+                </p>
+                <p style="color: #7f8c8d; margin: 10px 0 0 0; font-size: 14px;">
+                    您的评价对改善教学质量非常重要
+                </p>
+            </div>
+            <div class="countdown">
+                页面将在 <span id="countdown-number">${countdown}</span> 秒后自动刷新
+            </div>
+        `;
+        
+        overlay.appendChild(thankYouBox);
+        document.body.appendChild(overlay);
+        
+        // 倒计时
+        const countdownElement = document.getElementById('countdown-number');
+        const countdownInterval = setInterval(() => {
+            countdown--;
+            if (countdownElement) {
+                countdownElement.textContent = countdown;
+            }
+            
+            if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                // 刷新页面
+                window.location.reload();
+            }
+        }, 1000);
+        
+        // 点击任意地方也可以立即刷新
+        overlay.addEventListener('click', () => {
+            clearInterval(countdownInterval);
+            window.location.reload();
+        });
+    }
+    
+    /**
      * 尝试提交数据（带重试机制）
      */
     async attemptSubmission(data) {

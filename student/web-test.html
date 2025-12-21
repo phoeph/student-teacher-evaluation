@@ -210,8 +210,12 @@
                 // 获取评价器容器
                 const evaluatorContainer = document.querySelector('[data-evaluator-container]');
                 if (evaluatorContainer) {
-                    this.subjectEvaluator.render(evaluatorContainer);
-                    this.log('评价表单已启用并渲染');
+                    // 使用async/await确保配置加载完成
+                    this.subjectEvaluator.render(evaluatorContainer).then(() => {
+                        this.log('评价表单已启用并渲染');
+                    }).catch(error => {
+                        this.log(`错误: 渲染评价表单失败: ${error.message}`);
+                    });
                 } else {
                     this.log('错误: 找不到评价器容器');
                 }
@@ -288,10 +292,10 @@
                     this.log('开始提交评价数据...');
                     const result = await this.dataSubmitter.submitData(this.currentData);
                     
-                    alert(`✅ ${result.message}\n\n这是第 ${result.receivedCount} 份提交的评价。\n\n感谢您的认真评价！`);
                     this.log(`提交成功: ${result.message}`);
                     
-                    this.resetForm();
+                    // 显示感谢页面并自动刷新
+                    this.dataSubmitter.showThankYouPage(result);
                     
                 } catch (error) {
                     alert(`❌ 提交失败：${error.message}\n\n数据已自动保存到本地备份。\n请联系管理员或稍后重试。`);

@@ -1,10 +1,12 @@
 /**
  * 学科评价组件
- * 负责处理17个学科的评价界面和数据管理
+ * 负责处理动态学科的评价界面和数据管理
+ * 支持从服务器获取学科配置
  */
 class SubjectEvaluator {
     constructor() {
-        this.subjects = {
+        // 默认配置（备用）
+        this.defaultSubjects = {
             '主要学科': ['语文', '数学', '英语'],
             '理科': ['物理', '化学', '生物'],
             '文科': ['历史', '地理', '政治'],
@@ -12,18 +14,23 @@ class SubjectEvaluator {
             '其他': ['信息', '心理', '劳技', '通用', '其他']
         };
         
-        this.dimensions = [
+        this.defaultDimensions = [
             '教学态度', '教学内容', '教学方法', '组织教学', '仪表语言',
             '学生参与', '作业情况', '辅导答疑', '准备出勤', '教学效果'
         ];
         
-        // 评价选项配置 - 详细标准
-        this.options = {
+        // 默认评价选项配置
+        this.defaultOptions = {
             'A': { text: '优秀', score: 10 },
             'B': { text: '良好', score: 9 },
             'C': { text: '一般', score: 7 },
             'D': { text: '较差', score: 5 }
         };
+        
+        // 当前配置（从服务器加载）
+        this.subjects = this.defaultSubjects;
+        this.dimensions = this.defaultDimensions;
+        this.options = this.defaultOptions;
         
         // 详细评价标准
         this.dimensionCriteria = {
@@ -91,10 +98,42 @@ class SubjectEvaluator {
         
         // 存储评价数据
         this.evaluationData = {};
-        this.initializeData();
+        this.configLoaded = false;
         
         this.container = null;
         this.changeCallback = null;
+    }
+    
+    /**
+     * 从服务器加载学科配置
+     */
+    async loadConfig() {
+        try {
+            const response = await fetch('/api/config');
+            if (response.ok) {
+                const config = await response.json();
+                
+                this.subjects = config.subjects || this.defaultSubjects;
+                this.dimensions = config.dimensions || this.defaultDimensions;
+                this.options = config.options || this.defaultOptions;
+                
+                this.configLoaded = true;
+                console.log('学科配置加载成功:', config);
+                
+                // 重新初始化数据结构
+                this.initializeData();
+                
+                return true;
+            } else {
+                console.warn('加载学科配置失败，使用默认配置');
+                this.configLoaded = false;
+                return false;
+            }
+        } catch (error) {
+            console.error('加载学科配置出错:', error);
+            this.configLoaded = false;
+            return false;
+        }
     }
     
     /**
@@ -112,8 +151,11 @@ class SubjectEvaluator {
     /**
      * 渲染评价界面 - Tab版本
      */
-    render(container) {
+    async render(container) {
         this.container = container;
+        
+        // 先加载配置
+        await this.loadConfig();
         
         const allSubjects = Object.values(this.subjects).flat();
         this.currentSubject = allSubjects[0]; // 默认显示第一个学科
