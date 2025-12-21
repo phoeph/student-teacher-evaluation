@@ -1,11 +1,12 @@
 /**
  * 进度跟踪器组件
  * 负责显示评价进度和未完成项目提示
+ * 支持动态计算总项目数
  */
 class ProgressTracker {
-    constructor(container, totalItems = 170) {
+    constructor(container, totalItems = null) {
         this.container = container;
-        this.totalItems = totalItems;
+        this.totalItems = totalItems; // 如果为null，将从SubjectEvaluator动态获取
         this.completedItems = 0;
         this.incompleteItems = [];
         this.subjectEvaluator = null;
@@ -16,16 +17,39 @@ class ProgressTracker {
      */
     setSubjectEvaluator(evaluator) {
         this.subjectEvaluator = evaluator;
+        // 如果没有设置totalItems，从evaluator动态获取
+        if (this.totalItems === null && evaluator) {
+            this.updateTotalItems();
+        }
+    }
+    
+    /**
+     * 动态更新总项目数
+     */
+    updateTotalItems() {
+        if (this.subjectEvaluator) {
+            const allSubjects = Object.values(this.subjectEvaluator.subjects).flat();
+            const dimensionCount = this.subjectEvaluator.dimensions.length;
+            this.totalItems = allSubjects.length * dimensionCount;
+            console.log(`进度跟踪器：动态计算总项目数 = ${allSubjects.length} 学科 × ${dimensionCount} 维度 = ${this.totalItems}`);
+        }
     }
     
     /**
      * 渲染进度跟踪界面
      */
     render() {
+        // 确保有正确的总项目数
+        if (this.totalItems === null) {
+            this.updateTotalItems();
+        }
+        
+        const displayTotal = this.totalItems || 170; // 备用值
+        
         const html = `
             <div class="progress-tracker">
                 <div class="progress-info">
-                    <span class="progress-text">评价进度：<span id="progress-count">0</span>/${this.totalItems}</span>
+                    <span class="progress-text">评价进度：<span id="progress-count">0</span>/<span id="progress-total">${displayTotal}</span></span>
                     <span class="progress-percentage">0%</span>
                 </div>
                 <div class="progress-bar">
@@ -93,14 +117,22 @@ class ProgressTracker {
         this.completedItems = completedCount;
         this.incompleteItems = incompleteList || [];
         
-        const percentage = Math.round((completedCount / this.totalItems) * 100);
+        // 确保有正确的总项目数
+        if (this.totalItems === null) {
+            this.updateTotalItems();
+        }
+        
+        const currentTotal = this.totalItems || 170;
+        const percentage = Math.round((completedCount / currentTotal) * 100);
         
         // 更新进度文本
         const progressCount = document.getElementById('progress-count');
+        const progressTotal = document.getElementById('progress-total');
         const progressPercentage = document.querySelector('.progress-percentage');
         const progressFill = document.getElementById('progress-fill');
         
         if (progressCount) progressCount.textContent = completedCount;
+        if (progressTotal) progressTotal.textContent = currentTotal;
         if (progressPercentage) progressPercentage.textContent = `${percentage}%`;
         if (progressFill) progressFill.style.width = `${percentage}%`;
         
@@ -183,11 +215,11 @@ class ProgressTracker {
      */
     getProgressInfo() {
         return {
-            totalItems: this.totalItems,
+            totalItems: this.totalItems || 170,
             completedItems: this.completedItems,
             incompleteItems: this.incompleteItems,
-            completionRate: this.completedItems / this.totalItems,
-            isComplete: this.completedItems === this.totalItems
+            completionRate: this.completedItems / (this.totalItems || 170),
+            isComplete: this.completedItems === (this.totalItems || 170)
         };
     }
     

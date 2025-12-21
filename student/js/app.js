@@ -55,7 +55,8 @@ class EvaluationApp {
         );
         
         this.progressTracker = new ProgressTracker(
-            document.getElementById('progress-container')
+            document.getElementById('progress-container'),
+            null  // 使用null让进度跟踪器动态计算总项目数
         );
         
         this.subjectEvaluator = new SubjectEvaluator();
