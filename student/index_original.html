@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天津外国语大学静海团泊实验学校 - 学生评教系统</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>天津外国语大学静海团泊实验学校<br>学生评教系统</h1>
+            <p class="subtitle">请认真评价每位老师的教学情况</p>
+            <div class="server-config-section">
+                <button id="config-server-btn" class="config-server-btn">⚙️ 配置服务器地址</button>
+                <span id="server-status" class="server-status">未配置</span>
+            </div>
+        </header>
+        
+        <main id="app">
+            <!-- 应用内容将通过JavaScript动态加载 -->
+        </main>
+    </div>
+    
+    <script src="js/components/GradeClassSelector.js"></script>
+    <script src="js/components/SubjectEvaluator.js"></script>
+    <script src="js/components/ProgressTracker.js"></script>
+    <script src="js/components/DataSubmitter.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
