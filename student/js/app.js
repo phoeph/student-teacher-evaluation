@@ -121,12 +121,19 @@ class EvaluationApp {
             subjectContainer.style.display = 'block';
             submitContainer.style.display = 'block';
             
-            // 渲染学科评价界面
-            this.subjectEvaluator.render(subjectContainer);
-            
-            // 初始化进度
-            const evaluationData = this.subjectEvaluator.getEvaluationData();
-            this.updateProgress(evaluationData);
+            // 渲染学科评价界面并等待配置加载完成
+            this.subjectEvaluator.render(subjectContainer).then(() => {
+                // 配置加载完成后，重新设置ProgressTracker的引用并更新总数
+                this.progressTracker.setSubjectEvaluator(this.subjectEvaluator);
+                
+                // 初始化进度
+                const evaluationData = this.subjectEvaluator.getEvaluationData();
+                this.updateProgress(evaluationData);
+                
+                console.log('学科评价界面渲染完成，进度跟踪器已更新');
+            }).catch(error => {
+                console.error('渲染学科评价界面失败:', error);
+            });
             
         } else {
             // 禁用评价表单

@@ -155,10 +155,16 @@ class SubjectEvaluator {
         this.container = container;
         
         // 先加载配置
-        await this.loadConfig();
+        const configLoaded = await this.loadConfig();
+        
+        if (!configLoaded) {
+            console.warn('配置加载失败，使用默认配置');
+        }
         
         const allSubjects = Object.values(this.subjects).flat();
         this.currentSubject = allSubjects[0]; // 默认显示第一个学科
+        
+        console.log(`渲染学科评价界面: ${allSubjects.length}个学科, ${this.dimensions.length}个维度`);
         
         const html = `
             <div class="subject-evaluator">
@@ -180,6 +186,9 @@ class SubjectEvaluator {
         container.innerHTML = html;
         this.bindEvents();
         this.updateTabStates();
+        
+        // 返回Promise表示渲染完成
+        return Promise.resolve();
     }
     
     /**

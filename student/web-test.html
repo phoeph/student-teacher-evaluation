@@ -212,7 +212,15 @@
                 if (evaluatorContainer) {
                     // 使用async/await确保配置加载完成
                     this.subjectEvaluator.render(evaluatorContainer).then(() => {
-                        this.log('评价表单已启用并渲染');
+                        // 配置加载完成后，更新进度跟踪器
+                        this.progressTracker.setSubjectEvaluator(this.subjectEvaluator);
+                        
+                        // 初始化进度显示
+                        const evaluationData = this.subjectEvaluator.getEvaluationData();
+                        const stats = evaluationData.completion;
+                        this.progressTracker.updateProgress(stats.completedItems, stats.incompleteItems);
+                        
+                        this.log('评价表单已启用并渲染，进度跟踪器已更新');
                     }).catch(error => {
                         this.log(`错误: 渲染评价表单失败: ${error.message}`);
                     });

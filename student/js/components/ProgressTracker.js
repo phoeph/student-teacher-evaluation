@@ -44,7 +44,7 @@ class ProgressTracker {
             this.updateTotalItems();
         }
         
-        const displayTotal = this.totalItems || 170; // 备用值
+        const displayTotal = this.totalItems || 0; // 不使用备用值，等待动态计算
         
         const html = `
             <div class="progress-tracker">
@@ -122,8 +122,8 @@ class ProgressTracker {
             this.updateTotalItems();
         }
         
-        const currentTotal = this.totalItems || 170;
-        const percentage = Math.round((completedCount / currentTotal) * 100);
+        const currentTotal = this.totalItems || 0; // 不使用备用值
+        const percentage = currentTotal > 0 ? Math.round((completedCount / currentTotal) * 100) : 0;
         
         // 更新进度文本
         const progressCount = document.getElementById('progress-count');
@@ -215,11 +215,11 @@ class ProgressTracker {
      */
     getProgressInfo() {
         return {
-            totalItems: this.totalItems || 170,
+            totalItems: this.totalItems || 0,
             completedItems: this.completedItems,
             incompleteItems: this.incompleteItems,
-            completionRate: this.completedItems / (this.totalItems || 170),
-            isComplete: this.completedItems === (this.totalItems || 170)
+            completionRate: (this.totalItems && this.totalItems > 0) ? this.completedItems / this.totalItems : 0,
+            isComplete: (this.totalItems && this.totalItems > 0) ? this.completedItems === this.totalItems : false
         };
     }
     
