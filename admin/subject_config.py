@@ -68,15 +68,23 @@ class SubjectConfigManager:
             with open(self.config_file, 'w', encoding='utf-8') as f:
                 json.dump(self.config, f, ensure_ascii=False, indent=2)
             
-            # 通知全局实例重新加载配置
-            global subject_config
-            if subject_config is not self:
-                subject_config.config = self.config.copy()
+            # 强制重新加载全局实例
+            self._reload_global_instance()
             
             return True
         except Exception as e:
             print(f"保存配置文件失败: {e}")
             return False
+    
+    def _reload_global_instance(self):
+        """重新加载全局实例"""
+        try:
+            global subject_config
+            if subject_config is not self:
+                # 强制重新初始化全局实例
+                subject_config.__init__()
+        except Exception as e:
+            print(f"重新加载全局实例失败: {e}")
     
     def get_enabled_subjects(self) -> List[str]:
         """获取启用的学科列表"""

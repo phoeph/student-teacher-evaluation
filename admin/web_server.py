@@ -148,9 +148,12 @@ class WebServer:
                     self._send_json_response(server.get_status())
                 
                 elif path == '/api/config':
-                    # 返回学科配置
+                    # 返回学科配置 - 强制重新加载配置
                     if subject_config:
+                        # 强制重新加载配置文件
+                        subject_config.__init__()
                         config_data = subject_config.export_config_for_web()
+                        print(f"API配置请求 - 启用学科: {len(subject_config.get_enabled_subjects())}个")
                     else:
                         # 默认配置
                         config_data = {

@@ -93,16 +93,20 @@ class SubjectConfigGUI:
             font=('Arial', 10), foreground='blue')
         instruction.pack(pady=(0, 15))
         
-        # 创建滚动框架
-        canvas = tk.Canvas(frame, bg='white')
-        scrollbar = ttk.Scrollbar(frame, orient="vertical", command=canvas.yview)
+        # 创建滚动框架 - 使用Frame代替Canvas避免黑框问题
+        # 创建主容器
+        main_container = ttk.Frame(frame)
+        main_container.pack(fill=tk.BOTH, expand=True)
+        
+        # 创建滚动区域
+        canvas = tk.Canvas(main_container, bg='white', highlightthickness=0)
+        scrollbar = ttk.Scrollbar(main_container, orient="vertical", command=canvas.yview)
         scrollable_frame = ttk.Frame(canvas)
         
-        scrollable_frame.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-        )
+        def configure_scroll_region(event):
+            canvas.configure(scrollregion=canvas.bbox("all"))
         
+        scrollable_frame.bind("<Configure>", configure_scroll_region)
         canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
         canvas.configure(yscrollcommand=scrollbar.set)
         
@@ -316,10 +320,10 @@ class SubjectConfigGUI:
             for subject, var in self.subject_vars.items():
                 self.config_manager.set_subject_enabled(subject, var.get())
             
-            # 强制重新加载配置到全局实例
+            # 强制重新加载全局配置实例
             from subject_config import subject_config
-            subject_config.config = self.config_manager.config
-            subject_config.save_config()
+            # 重新创建全局实例以确保配置同步
+            subject_config.__init__()
             
             messagebox.showinfo("成功", "配置已保存并同步到服务器")
             self.refresh_summary()
