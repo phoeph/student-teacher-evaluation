@@ -11,7 +11,19 @@ from subject_config import SubjectConfigManager
 
 
 class SubjectConfigGUI:
+    # 类变量，用于跟踪是否已有实例打开
+    _instance = None
+    
     def __init__(self, parent=None):
+        # 防止打开多个配置窗口
+        if SubjectConfigGUI._instance is not None:
+            try:
+                SubjectConfigGUI._instance.window.lift()
+                SubjectConfigGUI._instance.window.focus_force()
+                return
+            except:
+                SubjectConfigGUI._instance = None
+        
         self.config_manager = SubjectConfigManager()
         
         # 创建窗口
@@ -24,6 +36,12 @@ class SubjectConfigGUI:
         self.window.geometry("800x600")
         self.window.resizable(True, True)
         
+        # 设置窗口关闭事件
+        self.window.protocol("WM_DELETE_WINDOW", self.on_closing)
+        
+        # 设置实例引用
+        SubjectConfigGUI._instance = self
+        
         # 变量
         self.subject_vars = {}
         self.custom_subject_var = tk.StringVar()
@@ -31,6 +49,11 @@ class SubjectConfigGUI:
         
         self.create_widgets()
         self.load_current_config()
+    
+    def on_closing(self):
+        """窗口关闭时的处理"""
+        SubjectConfigGUI._instance = None
+        self.window.destroy()
     
     def create_widgets(self):
         """创建界面组件"""
@@ -71,7 +94,7 @@ class SubjectConfigGUI:
         instruction.pack(pady=(0, 15))
         
         # 创建滚动框架
-        canvas = tk.Canvas(frame)
+        canvas = tk.Canvas(frame, bg='white')
         scrollbar = ttk.Scrollbar(frame, orient="vertical", command=canvas.yview)
         scrollable_frame = ttk.Frame(canvas)
         
@@ -194,7 +217,7 @@ class SubjectConfigGUI:
         ttk.Button(button_frame, text="重置为默认", 
                   command=self.reset_to_default).pack(side=tk.LEFT, padx=(0, 10))
         ttk.Button(button_frame, text="关闭", 
-                  command=self.window.destroy).pack(side=tk.RIGHT)
+                  command=self.on_closing).pack(side=tk.RIGHT)
     
     def load_current_config(self):
         """加载当前配置"""
@@ -293,7 +316,12 @@ class SubjectConfigGUI:
             for subject, var in self.subject_vars.items():
                 self.config_manager.set_subject_enabled(subject, var.get())
             
-            messagebox.showinfo("成功", "配置已保存")
+            # 强制重新加载配置到全局实例
+            from subject_config import subject_config
+            subject_config.config = self.config_manager.config
+            subject_config.save_config()
+            
+            messagebox.showinfo("成功", "配置已保存并同步到服务器")
             self.refresh_summary()
             
         except Exception as e:

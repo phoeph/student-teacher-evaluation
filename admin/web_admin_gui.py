@@ -27,6 +27,9 @@ class WebAdminGUI:
         self.web_server = WebServer()
         self.analyzer = DataAnalyzer()
         
+        # 学科配置窗口引用
+        self.subject_config_window = None
+        
         # 状态变量
         self.server_status = tk.StringVar(value="未启动")
         self.received_count = tk.StringVar(value="0")
@@ -473,8 +476,26 @@ class WebAdminGUI:
     def open_subject_config(self):
         """打开学科配置界面"""
         try:
+            # 检查是否已有配置窗口打开
+            if self.subject_config_window is not None:
+                try:
+                    self.subject_config_window.lift()
+                    self.subject_config_window.focus_force()
+                    return
+                except:
+                    self.subject_config_window = None
+            
             from subject_config_gui import SubjectConfigGUI
             config_gui = SubjectConfigGUI(parent=self.root)
+            self.subject_config_window = config_gui.window
+            
+            # 设置窗口关闭回调
+            def on_config_close():
+                self.subject_config_window = None
+                config_gui.window.destroy()
+            
+            config_gui.window.protocol("WM_DELETE_WINDOW", on_config_close)
+            
         except ImportError as e:
             messagebox.showerror("错误", f"无法打开学科配置界面: {str(e)}")
         except Exception as e:

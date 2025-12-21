@@ -67,6 +67,12 @@ class SubjectConfigManager:
             self.config["last_updated"] = self.get_current_timestamp()
             with open(self.config_file, 'w', encoding='utf-8') as f:
                 json.dump(self.config, f, ensure_ascii=False, indent=2)
+            
+            # 通知全局实例重新加载配置
+            global subject_config
+            if subject_config is not self:
+                subject_config.config = self.config.copy()
+            
             return True
         except Exception as e:
             print(f"保存配置文件失败: {e}")
@@ -107,7 +113,11 @@ class SubjectConfigManager:
         """设置学科启用状态"""
         if subject in self.config["enabled_subjects"]:
             self.config["enabled_subjects"][subject] = enabled
-            return self.save_config()
+            success = self.save_config()
+            if success:
+                # 重新加载配置以确保同步
+                self.config = self.load_config()
+            return success
         return False
     
     def add_custom_subject(self, subject_name: str, group_name: str = "其他") -> bool:
